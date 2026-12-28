@@ -23,7 +23,7 @@ nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const day=(d=0)=>new Date(Date.now()-d*864e5).toLocaleDateString("sv");
-let s={name:"",pro:false,score:100,streak:0,last:"",day:"",u:{}},tab=0,busy=false,ai=null,q=0,pts=0,mode=0;
+let s={name:"",pro:false,score:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,ai=null,q=0,pts=0,mode=0;
 const fresh=JSON.stringify(s);let key="vybe2";
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}};
 const $=i=>document.getElementById(i);
@@ -54,7 +54,7 @@ function tool(k){
 function home(){
  el("h2","Merhaba"+(s.name?", "+s.name:"")+" 👋","");el("p","Bugün auran nasıl?","");
  const r=el("div","","row");
- [["🔥",s.last>=day(1)?s.streak:0,"gün serisi"],["✨",s.score,"aura puanı"],["🏆",Math.floor(s.score/250)+1,"seviye"]].forEach(a=>{const c=el("div",a[0],"card stat",r);el("b",a[1],"",c);el("small",a[2],"",c)});
+ [["🔥",s.last>=day(1)?s.streak:0,"gün serisi"],["✨",s.score,"aura puanı"],["🏆",Math.floor(s.score/250),"seviye"]].forEach(a=>{const c=el("div",a[0],"card stat",r);el("b",a[1],"",c);el("small",a[2],"",c)});
  const c=el("div","","card");el("h3","✨ Günlük Aura Testi","",c);
  if(s.last===day()){el("p","Bugünkü testi çözdün. Yarın yine gel!","",c);return}
  el("small","Soru "+(q+1)+"/3","",c);el("h3",Q[q][0],"",c);
@@ -94,6 +94,7 @@ function auth(){
 }
 const TABS=[["⌂","Ana Sayfa",home],["◈","Keşfet",explore],["✦","Aura AI",()=>tool("aura")],["♡","AI Asistan",assist],["♙","Profil",profile]];
 function draw(){
+ if(!s.last)s.score=0;
  $("v").textContent="";$("nav").textContent="";
  $("nav").style.display=user?"":"none";$("pro").hidden=!user;
  if(!ready){el("p","Yükleniyor…","");return}
