@@ -23,7 +23,7 @@ nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const day=(d=0)=>new Date(Date.now()-d*864e5).toLocaleDateString("sv");
-let s={name:"",pro:false,score:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,ai=null,q=0,pts=0,mode=0;
+let s={name:"",pro:false,score:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,q=0,pts=0,mode=0;
 const fresh=JSON.stringify(s);let key="vybe2";
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}};
 const $=i=>document.getElementById(i);
@@ -35,6 +35,18 @@ const TOOLS={aura:["Aura AI","Enerjin, tarzın, özgüvenin hakkında sor.","Sen
 msg:["Mesaj yardımı","Gelen mesajı ve ne demek istediğini yaz.","3 kısa, doğal cevap seçeneği yaz."],
 flirt:["Flört asistanı","Durumu anlat.","Saygılı flört tavsiyesi ve 2 mesaj örneği ver. Manipülasyon, baskı veya ısrar önerme. Taraflardan biri 18 yaşından küçük görünüyorsa romantik mesaj yazma."],
 free:["Serbest AI","Aklına ne gelirse sor.","Yardımcı bir asistansın."]};
+let aiReady=null;
+function loadAI(){
+ if(!aiReady)aiReady=(async()=>{
+  const V="https://www.gstatic.com/firebasejs/13.5.0/firebase-";
+  const [A,C,G]=await Promise.all(["app","app-check","ai"].map(n=>import(V+n+".js")));
+  const app=A.initializeApp(firebase.app().options,"ai");
+  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider("6LcrP1QuAAAAANuth55aB2EMgGwBCd3z_S8pCs7x"),isTokenAutoRefreshEnabled:true});
+  const ai=G.getAI(app,{backend:new G.GoogleAIBackend()});
+  return sys=>G.getGenerativeModel(ai,{model:"gemini-3.8-flash",systemInstruction:sys});
+ })().catch(e=>{aiReady=null;throw e});
+ return aiReady;
+}
 function tool(k){
  const [title,hint,sys]=TOOLS[k],c=el("div","","card");el("h3",title,"",c);
  const t=el("textarea","","",c);t.placeholder=hint;
@@ -43,11 +55,13 @@ function tool(k){
  const go=el("button","Gönder","on",c),out=el("p","","out",c);go.disabled=busy||(!s.pro&&left<=0);
  go.onclick=async()=>{
   const x=t.value.trim();if(!x||busy)return;busy=true;go.disabled=true;out.textContent="Düşünüyor…";
-  try{ai=ai||(window.claude?await window.claude.use("sample"):null);
-   if(!ai)out.textContent="Yapay zekâ henüz bağlı değil.";
-   else{const r=await ai(sys+" Türkçe cevap ver.\n\nKullanıcı: "+x,{cache:false,onText:({text})=>out.textContent=text});
-    out.textContent=r.text;if(!s.pro){s.u[k]=(s.u[k]||0)+1;save()}}
-  }catch(e){out.textContent="Cevap alınamadı, tekrar dene."}
+  try{
+   const model=(await loadAI())(sys+" Her zaman Türkçe, kısa ve düz metin olarak cevap ver.");
+   const r=await model.generateContentStream(x);let first=true;
+   for await(const part of r.stream){if(first){out.textContent="";first=false}out.textContent+=part.text()}
+   if(first)out.textContent="Cevap gelmedi, başka şekilde yaz.";
+   else if(!s.pro){s.u[k]=(s.u[k]||0)+1;save()}
+  }catch(e){console.error(e);out.textContent="Cevap alınamadı. Hata: "+String(e.code||"")+" "+String(e.message||e).slice(0,200)}
   busy=false;go.disabled=!s.pro&&(s.u[k]||0)>=2;
  };
 }
