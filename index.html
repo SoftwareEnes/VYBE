@@ -21,11 +21,18 @@ nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px}
 </style></head><body><main><header><h1>VYBE ✦</h1><button id="pro"></button></header><div id="v"></div></main><nav id="nav"></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const day=(d=0)=>new Date(Date.now()-d*864e5).toLocaleDateString("sv");
 let s={name:"",pro:false,score:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,q=0,pts=0,mode=0;
 const fresh=JSON.stringify(s);let key="vybe2";
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}};
+let cloud=null,cloudErr="",timer=null;
+const save=()=>{
+ try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}
+ if(!cloud)return;
+ const ref=cloud,data={name:s.name,score:s.score,streak:s.streak,last:s.last,day:s.day,u:{...s.u}};
+ clearTimeout(timer);timer=setTimeout(()=>ref.set(data).catch(e=>console.error(e)),600);
+};
 const $=i=>document.getElementById(i);
 const el=(tag,text,cls,parent)=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;(parent||$("v")).append(e);return e};
 const Q=[["Sabah kalkınca ilk hissin neydi?",["😎 Enerjik ve hazır","☕ Biraz daha uyumak","🌀 Kafam karışık"]],
@@ -66,7 +73,7 @@ function tool(k){
  };
 }
 function home(){
- el("h2","Merhaba"+(s.name?", "+s.name:"")+" 👋","");el("p","Bugün auran nasıl?","");
+ el("h2","Merhaba"+(s.name?", "+s.name:"")+" 👋","");el("p","Bugün auran nasıl?","");if(cloudErr)el("p",cloudErr,"out");
  const r=el("div","","row");
  [["🔥",s.last>=day(1)?s.streak:0,"gün serisi"],["✨",s.score,"aura puanı"],["🏆",Math.floor(s.score/250),"seviye"]].forEach(a=>{const c=el("div",a[0],"card stat",r);el("b",a[1],"",c);el("small",a[2],"",c)});
  const c=el("div","","card");el("h3","✨ Günlük Aura Testi","",c);
@@ -118,11 +125,16 @@ function draw(){
  TABS[tab][2]();
 }
 $("pro").onclick=()=>{if(!busy){tab=4;draw()}};
-fa.onAuthStateChanged(u=>{
- user=u;ready=true;tab=q=pts=0;s=JSON.parse(fresh);
- if(u){key="vybe-"+u.uid;try{Object.assign(s,JSON.parse(localStorage.getItem(key))||{})}catch(e){}
-  s.name=s.name||u.displayName||"";if(s.day!==day()){s.day=day();s.u={}}}
+fa.onAuthStateChanged(async u=>{
+ clearTimeout(timer);cloud=null;cloudErr="";user=u;ready=!u;tab=q=pts=0;s=JSON.parse(fresh);
+ if(!u){draw();return}
  draw();
+ key="vybe-"+u.uid;try{Object.assign(s,JSON.parse(localStorage.getItem(key))||{})}catch(e){}
+ const ref=firebase.firestore().collection("users").doc(u.uid);
+ try{const d=await ref.get();if(user!==u)return;if(d.exists)Object.assign(s,d.data());cloud=ref}
+ catch(e){if(user!==u)return;console.error(e);cloudErr="Bulut kaydı açılamadı: "+(e.code||e.message)}
+ s.name=s.name||u.displayName||"";if(s.day!==day()){s.day=day();s.u={}}
+ ready=true;save();draw();
 });
 draw();
 </script></body></html>
