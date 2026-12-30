@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VYBE</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a0713"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a0713"><link rel="icon" href="icon-192.png?v=2">
 <meta name="claude:search" content="VYBE, günlük kullanım hakkı olan bir yapay zekâ uygulaması prototipi. Aura puanı, aura asistanı, mesaj yardımı, flört asistanı ve serbest AI sohbeti bölümleri, ayrıca deneme amaçlı premium modu var.">
 <style>
 :root{--bg:#0a0713;--card:#161024;--tx:#f3efff;--mut:#9d94bd;--ac:#a847f5;--ln:#35254f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -19,7 +19,22 @@ textarea,input{width:100%;border:1px solid var(--ln);border-radius:14px;padding:
 .out{white-space:pre-wrap;color:var(--tx)}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#0f0b1a;border-top:1px solid var(--ln);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px}nav button.on{background:none;color:var(--ac)}nav i{display:block;font-style:normal;font-size:22px}
-</style></head><body><main><header><h1>VYBE ✦</h1><button id="pro"></button></header><div id="v"></div></main><nav id="nav"></nav>
+body{background:radial-gradient(90% 45% at 85% 0,#4a1d7a 0,transparent 70%),radial-gradient(80% 40% at 0 35%,#3a1050 0,transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh}
+h1{background:linear-gradient(90deg,#b56cff,#ff5cc8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:linear-gradient(145deg,#231540,#130d22);box-shadow:0 8px 28px #0007;animation:up .35s ease both}
+.stat:nth-child(1){background:linear-gradient(160deg,#4a1f1c,#170d1c);border-color:#ff7a4555}
+.stat:nth-child(2){background:linear-gradient(160deg,#3c1b72,#170d28);border-color:#a847f588}
+.stat:nth-child(3){background:linear-gradient(160deg,#4a3514,#1a1018);border-color:#ffc44055}
+button{transition:transform .12s}button:active{transform:scale(.96)}
+button.on{background:linear-gradient(90deg,#8b3dff,#e647c4);border-color:transparent}
+.opt:not(.on){background:#ffffff0a}
+nav{background:#0f0b1aee;backdrop-filter:blur(10px)}nav button.on{background:none;text-shadow:0 0 12px var(--ac)}
+.orb{width:150px;height:150px;margin:6px auto 20px;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:40px;font-weight:800;background:radial-gradient(circle at 35% 30%,#ff8ad8,#8b3dff 55%,#2a1158);box-shadow:0 0 50px #a847f5aa;animation:pulse 3s ease-in-out infinite}
+.orb small{display:block;font-size:13px;font-weight:400;color:#fff}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 75px #e647c4aa}}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main><header><h1><img src="icon-192.png?v=2" alt="" style="width:40px;height:40px;border-radius:10px;vertical-align:middle;margin-right:8px">VYBE</h1><button id="pro"></button></header><div id="v"></div></main><nav id="nav"></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -82,7 +97,7 @@ function tool(k){
  };
 }
 function home(){
- el("h2","Merhaba"+(s.name?", "+s.name:"")+" 👋","");el("p","Bugün auran nasıl?","");if(cloudErr)el("p",cloudErr,"out");
+ el("h2","Merhaba"+(s.name?", "+s.name:"")+" 👋","");el("p","Bugün auran nasıl?","");const orb=el("div",String(s.score),"orb");el("small","aura",""  ,orb);if(cloudErr)el("p",cloudErr,"out");
  const r=el("div","","row");
  [["🔥",s.last>=day(1)?s.streak:0,"gün serisi"],["✨",s.score,"aura puanı"],["🏆",Math.floor(s.score/250),["Çaylak","Uyanan","Parlayan","Yıldız","Efsane"][Math.min(4,Math.floor(s.score/250))]]].forEach(a=>{const c=el("div",a[0],"card stat",r);el("b",a[1],"",c);el("small",a[2],"",c)});
  const c=el("div","","card");el("h3","✨ Günlük Aura Testi","",c);
