@@ -25,20 +25,27 @@ nav button{border:0;background:none;color:var(--mut);font-size:12px;padding:6px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const day=(d=0)=>new Date(Date.now()-d*864e5).toLocaleDateString("sv");
-let s={name:"",pro:false,score:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,q=0,pts=0,mode=0;
+let s={name:"",pro:false,score:0,task:"",gain:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,q=0,pts=0,mode=0;
 const fresh=JSON.stringify(s);let key="vybe2";
 let cloud=null,cloudErr="",timer=null;
 const save=()=>{
  try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}
  if(!cloud)return;
- const ref=cloud,data={name:s.name,score:s.score,streak:s.streak,last:s.last,day:s.day,u:{...s.u}};
+ const ref=cloud,data={task:s.task||"",gain:s.gain||0,name:s.name,score:s.score,streak:s.streak,last:s.last,day:s.day,u:{...s.u}};
  clearTimeout(timer);timer=setTimeout(()=>ref.set(data).catch(e=>console.error(e)),600);
 };
 const $=i=>document.getElementById(i);
 const el=(tag,text,cls,parent)=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;(parent||$("v")).append(e);return e};
-const Q=[["Sabah kalkınca ilk hissin neydi?",["😎 Enerjik ve hazır","☕ Biraz daha uyumak","🌀 Kafam karışık"]],
+const POOL=[["Sabah kalkınca ilk hissin neydi?",["😎 Enerjik ve hazır","☕ Biraz daha uyumak","🌀 Kafam karışık"]],
 ["Bugün insanlarla aran nasıl?",["🤝 Sohbete açığım","🎧 Kendi halimdeyim","🙄 Sabrım az"]],
-["Günün hedefi ne?",["🚀 Büyük bir iş bitirmek","🌿 Sakin kalmak","🛋️ Hiçbir şey"]]];
+["Günün hedefi ne?",["🚀 Büyük bir iş bitirmek","🌿 Sakin kalmak","🛋️ Hiçbir şey"]],
+["Bugünkü enerjin hangi renk?",["💜 Mor: havalıyım","💛 Sarı: neşeliyim","🩶 Gri: yorgunum"]],
+["Telefonun çalınca ne yaparsın?",["📞 Hemen açarım","💬 Mesaj atarım","🙈 Görmezden gelirim"]],
+["Boş bir saatin olsa?",["🏃 Hareket ederim","🎮 Oyun oynarım","😴 Uyurum"]],
+["Aynada kendine ne dersin?",["🔥 Bugün iyiyim","🙂 İdare eder","🫣 Bakmasam mı"]],
+["Plan bozulursa?",["😎 Yenisini yaparım","🤷 Akışına bırakırım","😤 Sinirlenirim"]],
+["Bugünün şarkısı nasıl olurdu?",["⚡ Hareketli","🌊 Sakin","🌧️ Duygusal"]]];
+const Q=POOL.slice().splice((Math.floor(Date.parse(day())/864e5)%3)*3,3);
 const TOOLS={aura:["Aura AI","Enerjin, tarzın, özgüvenin hakkında sor.","Sen aura asistanısın. Kısa, eğlenceli ve sağlıklı öneriler ver."],
 msg:["Mesaj yardımı","Gelen mesajı ve ne demek istediğini yaz.","3 kısa, doğal cevap seçeneği yaz."],
 flirt:["Flört asistanı","Durumu anlat.","Saygılı flört tavsiyesi ve 2 mesaj örneği ver. Manipülasyon, baskı veya ısrar önerme. Taraflardan biri 18 yaşından küçük görünüyorsa romantik mesaj yazma."],
@@ -77,14 +84,31 @@ function tool(k){
 function home(){
  el("h2","Merhaba"+(s.name?", "+s.name:"")+" 👋","");el("p","Bugün auran nasıl?","");if(cloudErr)el("p",cloudErr,"out");
  const r=el("div","","row");
- [["🔥",s.last>=day(1)?s.streak:0,"gün serisi"],["✨",s.score,"aura puanı"],["🏆",Math.floor(s.score/250),"seviye"]].forEach(a=>{const c=el("div",a[0],"card stat",r);el("b",a[1],"",c);el("small",a[2],"",c)});
+ [["🔥",s.last>=day(1)?s.streak:0,"gün serisi"],["✨",s.score,"aura puanı"],["🏆",Math.floor(s.score/250),["Çaylak","Uyanan","Parlayan","Yıldız","Efsane"][Math.min(4,Math.floor(s.score/250))]]].forEach(a=>{const c=el("div",a[0],"card stat",r);el("b",a[1],"",c);el("small",a[2],"",c)});
  const c=el("div","","card");el("h3","✨ Günlük Aura Testi","",c);
  if(s.last===day()){el("p","Bugünkü testi çözdün. Yarın yine gel!","",c);return}
  el("small","Soru "+(q+1)+"/3","",c);el("h3",Q[q][0],"",c);
  Q[q][1].forEach((o,i)=>el("button",o,"opt",c).onclick=()=>{
   pts+=[50,30,15][i];
-  if(++q===3){s.streak=s.last===day(1)?s.streak+1:1;s.last=day();s.score+=pts;q=pts=0;save()}
+  if(++q===3){s.streak=s.last===day(1)?s.streak+1:1;s.last=day();s.score+=pts;s.gain=pts;q=pts=0;save()}
   draw()});
+}
+function extras(){
+ const card=title=>{const c=el("div","","card");el("h3",title,"",c);return c};
+ const n=Math.floor(Date.parse(day())/864e5);
+ if(s.last===day()&&s.gain){const c=card("💜 Bugünkü auran: +"+s.gain);
+  const b=el("button","Arkadaşlarınla paylaş","on",c);
+  b.onclick=async()=>{const text="VYBE'de bugün +"+s.gain+" aura kazandım ✨ Toplamım "+s.score+". Sen kaç alırsın?";
+   try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent="Kopyalandı"}}catch(e){}};
+ }
+ const t=card("🎯 Günün görevi");
+ el("p",["Birine içten bir iltifat et.","10 dakika yürüyüşe çık.","Odanda bir köşeyi topla.","Uzun süredir yazmadığın bir arkadaşına yaz.","30 dakika telefonu bırak.","Bugün yeni bir şey öğren.","Sevdiğin bir şarkıyı baştan sona dinle."][n%7],"",t);
+ const d=el("button",s.task===day()?"✓ Tamamlandı":"Yaptım (+10 aura)","opt",t);d.disabled=s.task===day();
+ d.onclick=()=>{if(!s.last)s.last="0";s.task=day();s.score+=10;save();draw()};
+ const m=card("🌟 Günün sözü");
+ el("p",["Küçük adımlar da ilerlemedir.","Enerjini hak edene harca.","Bugün kendine karşı nazik ol.","Başlamak, mükemmeli beklemekten iyidir.","Sakinlik de bir güçtür."][n%5],"",m);
+ const h=card("⚡ Hızlı erişim");
+ [["💬 Mesajıma cevap bul",1],["💗 Flört tavsiyesi",2],["🤖 AI'ye sor",0]].forEach(a=>el("button",a[0],"opt",h).onclick=()=>{mode=a[1];tab=3;draw()});
 }
 function explore(){el("h2","Keşfet","");[["💬 Mesaj yardımı",1],["💗 Flört asistanı",2],["🤖 Serbest AI",0]].forEach(a=>el("button",a[0],"opt").onclick=()=>{mode=a[1];tab=3;draw()})}
 function assist(){const r=el("div","","row");["AI","Mesaj","Flört"].forEach((n,i)=>el("button",n,i===mode?"on":"",r).onclick=()=>{if(!busy){mode=i;draw()}});tool(["free","msg","flirt"][mode])}
@@ -135,7 +159,7 @@ function auth(){
   }catch(e){fail(e)}
  };
 }
-const TABS=[["⌂","Ana Sayfa",home],["◈","Keşfet",explore],["✦","Aura AI",()=>tool("aura")],["♡","AI Asistan",assist],["♙","Profil",profile]];
+const TABS=[["⌂","Ana Sayfa",()=>{home();extras()}],["◈","Keşfet",explore],["✦","Aura AI",()=>tool("aura")],["♡","AI Asistan",assist],["♙","Profil",profile]];
 function draw(){
  if(!s.last)s.score=0;
  $("v").textContent="";$("nav").textContent="";
