@@ -43,7 +43,7 @@ function loadAI(){
   const app=A.initializeApp(firebase.app().options,"ai");
   C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider("6LcrP1QuAAAAANuth55aB2EMgGwBCd3z_S8pCs7x"),isTokenAutoRefreshEnabled:true});
   const ai=G.getAI(app,{backend:new G.GoogleAIBackend()});
-  return sys=>G.getGenerativeModel(ai,{model:"gemini-3.8-flash",systemInstruction:sys});
+  return sys=>G.getGenerativeModel(ai,{model:"gemini-3.5-flash-lite",systemInstruction:sys});
  })().catch(e=>{aiReady=null;throw e});
  return aiReady;
 }
@@ -51,16 +51,16 @@ function tool(k){
  const [title,hint,sys]=TOOLS[k],c=el("div","","card");el("h3",title,"",c);
  const t=el("textarea","","",c);t.placeholder=hint;
  const left=2-(s.u[k]||0);
- el("p",s.pro?"Sınırsız kullanım":left>0?"Bugün kalan hak: "+left:"Hakkın bitti. Premium ile sınırsız.","",c);
+ const info=el("p",s.pro?"Sınırsız kullanım":left>0?"Bugün kalan hak: "+left:"Hakkın bitti. Premium ile sınırsız.","",c);
  const go=el("button","Gönder","on",c),out=el("p","","out",c);go.disabled=busy||(!s.pro&&left<=0);
  go.onclick=async()=>{
   const x=t.value.trim();if(!x||busy)return;busy=true;go.disabled=true;out.textContent="Düşünüyor…";
   try{
-   const model=(await loadAI())(sys+" Her zaman Türkçe, kısa ve düz metin olarak cevap ver.");
+   const model=(await loadAI())(sys+" Her zaman Türkçe, kısa ve düz metin olarak cevap ver. Biri kendine zarar vermekten ya da yaşamak istemediğinden söz ederse eğlenceli tonu bırak, ciddi ve sıcak ol, hemen 112'yi aramasını ve güvendiği birine haber vermesini söyle.");
    const r=await model.generateContentStream(x);let first=true;
    for await(const part of r.stream){if(first){out.textContent="";first=false}out.textContent+=part.text()}
    if(first)out.textContent="Cevap gelmedi, başka şekilde yaz.";
-   else if(!s.pro){s.u[k]=(s.u[k]||0)+1;save()}
+   else if(!s.pro){s.u[k]=(s.u[k]||0)+1;save();const n=2-s.u[k];info.textContent=n>0?"Bugün kalan hak: "+n:"Hakkın bitti. Premium ile sınırsız."}
   }catch(e){console.error(e);out.textContent="Cevap alınamadı. Hata: "+String(e.code||"")+" "+String(e.message||e).slice(0,200)}
   busy=false;go.disabled=!s.pro&&(s.u[k]||0)>=2;
  };
