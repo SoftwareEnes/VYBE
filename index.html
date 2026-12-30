@@ -59,7 +59,7 @@ function tool(k){
  const t=el("textarea","","",c);t.placeholder=hint;
  const left=2-(s.u[k]||0);
  const info=el("p",s.pro?"Sınırsız kullanım":left>0?"Bugün kalan hak: "+left:"Hakkın bitti. Premium ile sınırsız.","",c);
- const go=el("button","Gönder","on",c),out=el("p","","out",c);go.disabled=busy||(!s.pro&&left<=0);
+ const warn=el("small","Özel ya da hassas bilgi yazma; mesajlar Google yapay zekâsına gider.","opt",c),go=el("button","Gönder","on",c),out=el("p","","out",c);go.disabled=busy||(!s.pro&&left<=0);
  go.onclick=async()=>{
   const x=t.value.trim();if(!x||busy)return;busy=true;go.disabled=true;out.textContent="Düşünüyor…";
   try{
@@ -91,6 +91,23 @@ function profile(){
  const c=el("div","","card");el("h3",s.pro?"★ Premium açık":"⚡ Premium","",c);el("p","Tüm AI araçları sınırsız. Bu deneme sürümünde ödeme alınmaz.","",c);
  el("button",s.pro?"Premium'u kapat":"Premium'u dene","on",c).onclick=()=>{s.pro=!s.pro;save();draw()};
  el("button","Çıkış yap","opt").onclick=()=>{if(busy)return;fa.signOut()};
+ const del=el("button","Hesabımı sil","opt");
+ del.onclick=()=>{if(busy)return;del.disabled=true;
+  const box=el("div","","card");el("h3","Hesabın kalıcı olarak silinsin mi?","",box);el("p","Puanın ve serin de silinir. Onaylamak için şifreni yaz.","",box);
+  const pw=el("input","","",box);pw.type="password";pw.placeholder="Şifre";
+  const yes=el("button","Evet, hesabımı sil","opt",box),err=el("p","","out",box);
+  el("button","Vazgeç","opt",box).onclick=()=>draw();
+  yes.onclick=async()=>{
+   const u=fa.currentUser;yes.disabled=true;err.textContent="Siliniyor…";
+   try{
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw.value));
+    clearTimeout(timer);cloud=null;
+    await firebase.firestore().collection("users").doc(u.uid).delete();
+    try{localStorage.removeItem("vybe-"+u.uid)}catch(e){}
+    await u.delete();
+   }catch(e){err.textContent=ERR[e.code]||"Silinemedi: "+e.code;yes.disabled=false}
+  };
+ };
 }
 let reg=false,user=null,ready=false;
 firebase.initializeApp({apiKey:"AIzaSyCJcrL-nHqixWd70AHcrInIQ9syTr9hDpc",authDomain:"vybe-c3735.firebaseapp.com",projectId:"vybe-c3735",appId:"1:566729973236:web:9997eba43dcc4efc4fada1"});
@@ -100,12 +117,16 @@ function auth(){
  el("h2",reg?"Kayıt ol":"Giriş yap","");
  const field=(ph,type)=>{const i=el("input","","");i.placeholder=ph;i.type=type;return i};
  const n=reg?field("Adın","text"):null,m=field("E-posta","email"),p=field("Şifre (en az 6 karakter)","password");
+ let ok=null;
+ if(reg){const l=el("label","","opt");ok=el("input","","",l);ok.type="checkbox";ok.style.width="auto";l.append(" 18 yaşından büyüğüm ve gizlilik politikasını kabul ediyorum.")}
+ const link=el("a","Gizlilik politikası","opt");link.href="gizlilik.html";link.style.color="var(--ac)";
  const go=el("button",reg?"Hesap oluştur":"Giriş yap","on opt"),err=el("p","","out");
  const fail=e=>{err.textContent=ERR[e.code]||"Olmadı: "+e.code;go.disabled=false};
  el("button",reg?"Hesabım var, giriş yap":"Hesabım yok, kayıt ol","opt").onclick=()=>{reg=!reg;draw()};
  if(!reg)el("button","Şifremi unuttum","opt").onclick=()=>fa.sendPasswordResetEmail(m.value.trim()).then(()=>err.textContent="Kayıtlıysa sıfırlama e-postası gönderildi.",fail);
  go.onclick=async()=>{
   const name=n?n.value.trim():"";if(n&&!name){err.textContent="Adını yaz.";return}
+  if(ok&&!ok.checked){err.textContent="Devam etmek için onay kutusunu işaretle.";return}
   go.disabled=true;
   try{
    if(reg){const c=await fa.createUserWithEmailAndPassword(m.value.trim(),p.value);await c.user.updateProfile({displayName:name});s.name=name;save();draw()}
