@@ -41,13 +41,13 @@ nav{background:#0f0b1aee;backdrop-filter:blur(10px)}nav button.on{background:non
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const day=(d=0)=>new Date(Date.now()-d*864e5).toLocaleDateString("sv");
-let s={name:"",pro:false,score:0,task:"",gain:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,q=0,pts=0,mode=0;
+let s={name:"",pro:false,score:0,scan:"",task:"",gain:0,streak:0,last:"",day:"",u:{}},tab=0,busy=false,q=0,pts=0,mode=0;
 const fresh=JSON.stringify(s);let key="vybe2";
 let cloud=null,cloudErr="",timer=null;
 const save=()=>{
  try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}
  if(!cloud)return;
- const ref=cloud,data={task:s.task||"",gain:s.gain||0,name:s.name,score:s.score,streak:s.streak,last:s.last,day:s.day,u:{...s.u}};
+ const ref=cloud,data={scan:s.scan||"",task:s.task||"",gain:s.gain||0,name:s.name,score:s.score,streak:s.streak,last:s.last,day:s.day,u:{...s.u}};
  clearTimeout(timer);timer=setTimeout(()=>ref.set(data).catch(e=>console.error(e)),600);
 };
 const $=i=>document.getElementById(i);
@@ -129,6 +129,7 @@ function extras(){
   b.onclick=async()=>{const text="VYBE'de bugün +"+s.gain+" aura kazandım ✨ Toplamım "+s.score+". Sen kaç alırsın?";
    try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent="Kopyalandı"}}catch(e){}};
  }
+ scanBox();
  const t=card("🎯 Günün görevi");
  el("p",["Birine içten bir iltifat et.","10 dakika yürüyüşe çık.","Odanda bir köşeyi topla.","Uzun süredir yazmadığın bir arkadaşına yaz.","30 dakika telefonu bırak.","Bugün yeni bir şey öğren.","Sevdiğin bir şarkıyı baştan sona dinle."][n%7],"",t);
  const d=el("button",s.task===day()?"✓ Tamamlandı":"Yaptım (+10 aura)","opt",t);d.disabled=s.task===day();
@@ -137,6 +138,42 @@ function extras(){
  el("p",["Küçük adımlar da ilerlemedir.","Enerjini hak edene harca.","Bugün kendine karşı nazik ol.","Başlamak, mükemmeli beklemekten iyidir.","Sakinlik de bir güçtür."][n%5],"",m);
  const h=card("⚡ Hızlı erişim");
  [["💬 Mesajıma cevap bul",1],["💗 Flört tavsiyesi",2],["🤖 AI'ye sor",0]].forEach(a=>el("button",a[0],"opt",h).onclick=()=>{mode=a[1];tab=3;draw()});
+}
+let scanCard=null,scanning=false;
+function scanBox(){
+ const c=el("div","","card");el("h3","📸 Aura Tarama","",c);
+ el("small","Selfie çek, auranı gör. Eğlence amaçlıdır; fotoğraf telefonundan çıkmaz.","",c);
+ const used=!s.pro&&s.scan===day();
+ const file=el("input","","",c);file.type="file";file.accept="image/*";file.setAttribute("capture","user");file.hidden=true;
+ const b=el("button",used?"Yarın tekrar tara":"Auramı tara","on opt",c);b.disabled=used||scanning;b.onclick=()=>file.click();
+ if(scanCard){const cv=scanCard;cv.style.cssText="width:100%;border-radius:18px;margin-top:12px";c.append(cv);
+  if(!scanning){const sh=el("button","Kartı paylaş","opt",c);sh.onclick=()=>cv.toBlob(async blob=>{
+   const f=new File([blob],"vybe-aura.png",{type:"image/png"});
+   try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}}catch(e){}
+  })}}
+ file.onchange=()=>{const f=file.files[0];if(!f||scanning)return;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>runScan(im,url);im.src=url};
+}
+function runScan(im,url){
+ const AURA=[["Mor","#a847f5","Gizemli"],["Altın","#ffc440","Lider ruhlu"],["Mavi","#3db8ff","Sakin güç"],["Pembe","#ff5cc8","Çekici enerji"],["Yeşil","#3ddc84","Şanslı"],["Kırmızı","#ff5a4d","Ateşli"]];
+ const [name,col,trait]=AURA[Math.floor(Math.random()*AURA.length)],score=70+Math.floor(Math.random()*30),who=s.name;
+ const cv=document.createElement("canvas");cv.width=720;cv.height=960;const g=cv.getContext("2d"),m=Math.min(im.width,im.height);
+ const logo=new Image();logo.src="icon-192.png?v=2";
+ const base=()=>{g.fillStyle="#0a0713";g.fillRect(0,0,720,960);
+  g.save();g.beginPath();g.arc(360,390,250,0,7);g.clip();g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,110,140,500,500);g.restore()};
+ scanCard=cv;scanning=true;const owner=user,start=Date.now();draw();
+ const step=()=>{
+  if(user!==owner){scanning=false;return}
+  const t=(Date.now()-start)/2500;base();g.textAlign="center";g.fillStyle="#fff";
+  if(t<1){const y=140+500*Math.abs(Math.sin(t*Math.PI*2));g.fillStyle=col;g.fillRect(110,y,500,6);g.font="bold 40px system-ui";g.fillText("Aura taranıyor… %"+Math.floor(t*100),360,750);requestAnimationFrame(step);return}
+  g.lineWidth=18;g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=70;for(let i=0;i<3;i++){g.beginPath();g.arc(360,390,260,0,7);g.stroke()}g.shadowBlur=0;
+  if(logo.complete&&logo.naturalWidth)g.drawImage(logo,24,24,80,80);
+  g.font="bold 52px system-ui";g.fillText("VYBE",360,80);g.font="bold 64px system-ui";g.fillStyle=col;g.fillText(name+" Aura",360,745);
+  g.fillStyle="#fff";g.font="40px system-ui";g.fillText(trait+" · "+score+"/100",360,815);g.font="30px system-ui";g.fillStyle="#9d94bd";g.fillText(who,360,875,640);g.fillText("Sen kaç alırsın? (eğlence amaçlı)",360,925);
+  scanning=false;s.scan=day();save();URL.revokeObjectURL(url);draw();
+ };
+ step();
 }
 function explore(){el("h2","Keşfet","");[["💬 Mesaj yardımı",1],["💗 Flört asistanı",2],["🤖 Serbest AI",0]].forEach(a=>el("button",a[0],"opt").onclick=()=>{mode=a[1];tab=3;draw()})}
 function assist(){const r=el("div","","row");["AI","Mesaj","Flört"].forEach((n,i)=>el("button",n,i===mode?"on":"",r).onclick=()=>{if(!busy){mode=i;draw()}});tool(["free","msg","flirt"][mode])}
@@ -200,7 +237,7 @@ function draw(){
 }
 $("pro").onclick=()=>{if(!busy){tab=4;draw()}};
 fa.onAuthStateChanged(async u=>{
- clearTimeout(timer);cloud=null;cloudErr="";user=u;ready=!u;tab=q=pts=0;s=JSON.parse(fresh);
+ clearTimeout(timer);cloud=null;cloudErr="";scanCard=null;user=u;ready=!u;tab=q=pts=0;s=JSON.parse(fresh);
  if(!u){draw();return}
  draw();
  key="vybe-"+u.uid;try{Object.assign(s,JSON.parse(localStorage.getItem(key))||{})}catch(e){}
@@ -208,7 +245,8 @@ fa.onAuthStateChanged(async u=>{
  try{const d=await ref.get();if(user!==u)return;if(d.exists)Object.assign(s,d.data());cloud=ref}
  catch(e){if(user!==u)return;console.error(e);cloudErr="Bulut kaydı açılamadı: "+(e.code||e.message)}
  s.name=s.name||u.displayName||"";if(s.day!==day()){s.day=day();s.u={}}
- s.pro=false;ready=true;save();draw();
+ s.pro=false;try{if((await firebase.firestore().collection("admins").doc(u.uid).get()).exists)s.pro=true}catch(e){console.error(e)}
+ if(user!==u)return;ready=true;save();draw();
 });
 draw();
 </script></body></html>
