@@ -81,14 +81,26 @@ function loadAI(){
 function tool(k){
  const [title,hint,sys]=TOOLS[k],c=el("div","","card");el("h3",title,"",c);
  const t=el("textarea","","",c);t.placeholder=hint;
+ let pic=null,loading=false;
+ const file=el("input","","",c);file.type="file";file.accept="image/*";file.hidden=true;
+ const add=el("button","📷 Fotoğraf ekle","opt",c),view=el("img","","",c),drop=el("button","✕ Fotoğrafı kaldır","opt",c);
+ view.style.cssText="max-width:100%;max-height:200px;border-radius:14px;margin-top:10px";view.hidden=drop.hidden=true;
+ add.onclick=()=>file.click();
+ drop.onclick=()=>{pic=null;file.value="";view.hidden=drop.hidden=true};
+ file.onchange=()=>{const f=file.files[0];if(!f)return;loading=true;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+   cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);view.src=cv.toDataURL("image/jpeg",.8);pic=view.src.split(",")[1];view.hidden=drop.hidden=false;loading=false;URL.revokeObjectURL(url)};
+  im.onerror=()=>{loading=false;add.textContent="Bu fotoğraf açılamadı, başka dene"};
+  im.src=url;
+ };
  const left=2-(s.u[k]||0);
  const info=el("p",s.pro?"Sınırsız kullanım":left>0?"Bugün kalan hak: "+left:"Bugünlük hakkın bitti. Yarın yine gel.","",c);
  const go=el("button","Gönder","on",c),out=el("p","","out",c),rep=el("a","⚑ Bu cevabı bildir","opt",c);rep.hidden=true;rep.style.color="var(--mut)";go.disabled=busy||(!s.pro&&left<=0);
  go.onclick=async()=>{
-  const x=t.value.trim();if(!x||busy)return;rep.hidden=true;busy=true;go.disabled=true;out.textContent="Düşünüyor…";
+  const x=t.value.trim();if((!x&&!pic)||busy||loading)return;rep.hidden=true;busy=true;go.disabled=true;out.textContent="Düşünüyor…";
   try{
-   const model=(await loadAI())(sys+" Her zaman Türkçe, kısa ve düz metin olarak cevap ver. Biri kendine zarar vermekten ya da yaşamak istemediğinden söz ederse eğlenceli tonu bırak, ciddi ve sıcak ol, hemen 112'yi aramasını ve güvendiği birine haber vermesini söyle.");
-   const r=await model.generateContentStream(x);let first=true;
+   const model=(await loadAI())(sys+" Her zaman Türkçe, kısa ve düz metin olarak cevap ver. Fotoğraftaki kişilerin kim olduğunu tahmin etme, görünüşle ilgili kırıcı yorum yapma. Fotoğrafta 18 yaşından küçük biri varsa flört ya da romantik yorum yapma. Biri kendine zarar vermekten ya da yaşamak istemediğinden söz ederse eğlenceli tonu bırak, ciddi ve sıcak ol, hemen 112'yi aramasını ve güvendiği birine haber vermesini söyle.");
+   const r=await model.generateContentStream(pic?[x||"Bu fotoğrafı yorumla.",{inlineData:{mimeType:"image/jpeg",data:pic}}]:x);let first=true;
    for await(const part of r.stream){if(first){out.textContent="";first=false}out.textContent+=part.text()}
    if(!first){rep.href="mailto:blackhattr404@gmail.com?subject=VYBE%20cevap%20bildirimi&body="+encodeURIComponent("Cevap: "+out.textContent.slice(0,800));rep.hidden=false}
    if(first)out.textContent="Cevap gelmedi, başka şekilde yaz.";
