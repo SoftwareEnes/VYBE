@@ -29,11 +29,12 @@ button{transition:transform .12s}button:active{transform:scale(.96)}
 button.on{background:linear-gradient(90deg,#8b3dff,#e647c4);border-color:transparent}
 .opt:not(.on){background:#ffffff0a}
 nav{background:#0f0b1aee;backdrop-filter:blur(10px)}nav button.on{background:none;text-shadow:0 0 12px var(--ac)}
-.orb{width:150px;height:150px;margin:6px auto 20px;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:40px;font-weight:800;background:radial-gradient(circle at 35% 30%,#ff8ad8,#8b3dff 55%,#2a1158);box-shadow:0 0 50px #a847f5aa;animation:pulse 3s ease-in-out infinite}
+.orb{width:150px;height:150px;margin:6px auto 20px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:40px;font-weight:800;background:radial-gradient(circle at 35% 30%,#ff8ad8,#8b3dff 55%,#2a1158);box-shadow:0 0 50px #a847f5aa;animation:pulse 3s ease-in-out infinite}
 .orb small{display:block;font-size:13px;font-weight:400;color:#fff}
 @keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 75px #e647c4aa}}
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+[hidden]{display:none!important}
 </style></head><body><main><header><h1><img src="icon-192.png?v=2" alt="" style="width:40px;height:40px;border-radius:10px;vertical-align:middle;margin-right:8px">VYBE</h1><button id="pro"></button></header><div id="v"></div></main><nav id="nav"></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -82,7 +83,7 @@ function tool(k){
  const t=el("textarea","","",c);t.placeholder=hint;
  const left=2-(s.u[k]||0);
  const info=el("p",s.pro?"Sınırsız kullanım":left>0?"Bugün kalan hak: "+left:"Bugünlük hakkın bitti. Yarın yine gel.","",c);
- const warn=el("small","Özel ya da hassas bilgi yazma; mesajlar Google yapay zekâsına gider.","opt",c),go=el("button","Gönder","on",c),out=el("p","","out",c),rep=el("a","⚑ Bu cevabı bildir","opt",c);rep.hidden=true;rep.style.color="var(--mut)";go.disabled=busy||(!s.pro&&left<=0);
+ const go=el("button","Gönder","on",c),out=el("p","","out",c),rep=el("a","⚑ Bu cevabı bildir","opt",c);rep.hidden=true;rep.style.color="var(--mut)";go.disabled=busy||(!s.pro&&left<=0);
  go.onclick=async()=>{
   const x=t.value.trim();if(!x||busy)return;rep.hidden=true;busy=true;go.disabled=true;out.textContent="Düşünüyor…";
   try{
